@@ -203,6 +203,21 @@ export const softwareGroups: SoftwareGroup[] = [
         note: 'Desktop workspace for running coding agents in parallel. Agent configuration and projects stay managed by Orca.',
       },
       {
+        id: 'paseo',
+        platforms: ['macos', 'windows', 'linux'],
+        iconUrl: 'https://paseo.sh/favicon.svg',
+        name: {
+          en: 'Paseo',
+        },
+        url: 'https://paseo.sh/',
+        downloadUrl: 'https://paseo.sh/download',
+        repositoryUrl: 'https://github.com/getpaseo/paseo',
+        cask: 'paseo',
+        app: 'Paseo.app',
+        defaultInstall: false,
+        note: 'Run coding agents on your own machines and manage their workspaces from desktop or mobile.',
+      },
+      {
         id: 'codebuddy-cn',
         platforms: ['macos', 'windows', 'linux'],
         iconUrl: 'https://download.codebuddy.cn/web/website/41d9f07cb6de7881ba06d46982d3876c0cbc1a98/assets/logo.svg',
