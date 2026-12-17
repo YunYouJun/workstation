@@ -232,6 +232,16 @@ workstation projects pull --yes
 pnpm projects:pull --yes
 ```
 
+用逗号分隔多个账号，按根目录下的一级目录名精确匹配。任一目录不存在时，整次操作会在拉取前退出。默认优先展示已更新仓库、提交范围和新增提交数，随后列出失败和跳过原因。已是最新的仓库只计入汇总，加 `--all` 展开。
+
+`--json` 输出单个 JSON 对象，不弹出确认。省略 `--yes` 或指定 `--dry-run` 时仅做本地预览，`planned` 只表示可尝试拉取。执行后筛选 `repositories` 中 `status` 为 `updated` 的记录，用 `beforeHead` 和 `afterHead` 查看本次变更。
+
+```bash
+wst p pull YunYouJun,YunLeFun --json
+wst p pull YunYouJun,YunLeFun --yes
+wst p pull YunYouJun,YunLeFun --yes --json
+```
+
 日常终端也可以使用短别名 `wst p pull`。非交互环境没有 `--yes` 时只输出计划，不会等待输入。列表使用 `PULL`、`UPDATED`、`CURRENT`、`SKIP` 和 `ERROR` 标签区分状态，并自动遵守 `NO_COLOR`。
 
 命令递归发现本地 Git 仓库，不依赖 GitHub API 或仓库清单。它只更新当前分支有 upstream、工作区干净、没有未 push commit 或 stash 的仓库，并使用 `git pull --ff-only`，不会自动创建 merge commit。需要关注的仓库会跳过，某个仓库拉取失败也不会阻止检查后续仓库。

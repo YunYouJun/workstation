@@ -102,6 +102,9 @@ export interface ProjectStatusOptions {
 }
 
 export interface PullProjectsOptions {
+  owners?: string
+  json: boolean
+  all: boolean
   root: string
   dryRun: boolean
   yes: boolean
@@ -176,7 +179,10 @@ interface ProjectMigrationResult {
 
 interface ProjectPullResult {
   path: string
-  status: 'updated' | 'unchanged' | 'skipped' | 'error'
+  status: 'planned' | 'updated' | 'unchanged' | 'skipped' | 'error'
+  beforeHead?: string
+  afterHead?: string
+  commits?: number
   message: string
 }
 
@@ -1322,7 +1328,7 @@ function pullProjectRepository(repositoryPath: string, dryRun: boolean): Project
   if (dryRun) {
     return {
       path: repositoryPath,
-      status: 'updated',
+      status: 'planned',
       message: `[dry-run] Would pull --ff-only from ${inspection.upstream}`,
     }
   }
@@ -1352,43 +1358,55 @@ function pullProjectRepository(repositoryPath: string, dryRun: boolean): Project
     }
   }
 
+  const changed = beforeHead !== afterHead
+  const count = changed ? runCommand('git', ['-C', repositoryPath, 'rev-list', '--count', `${beforeHead}..${afterHead}`]) : null
+  const commits = count ? (count.status === 0 ? Number(count.stdout.trim()) : undefined) : 0
   return {
     path: repositoryPath,
-    status: beforeHead === afterHead ? 'unchanged' : 'updated',
-    message: beforeHead === afterHead ? 'Already up to date' : 'Updated with fast-forward pull',
+    status: changed ? 'updated' : 'unchanged',
+    beforeHead,
+    afterHead,
+    commits,
+    message: changed ? 'Updated with fast-forward pull' : 'Already up to date',
   }
 }
 
-function printProjectPullResults(root: string, results: ProjectPullResult[], dryRun: boolean) {
-  for (const result of results) {
-    const label = dryRun && result.status === 'updated'
-      ? colors.cyan('PULL'.padEnd(7))
-      : result.status === 'updated'
-        ? colors.green('UPDATED'.padEnd(7))
-        : result.status === 'unchanged'
-          ? colors.dim('CURRENT'.padEnd(7))
-          : result.status === 'skipped'
-            ? colors.yellow('SKIP'.padEnd(7))
-            : colors.red('ERROR'.padEnd(7))
-    const message = dryRun && result.status === 'updated'
-      ? colors.cyan(result.message)
-      : result.status === 'updated'
-        ? colors.green(result.message)
-        : result.status === 'unchanged'
-          ? colors.dim(result.message)
-          : result.status === 'skipped'
-            ? colors.yellow(result.message)
-            : colors.red(result.message)
-    const repositoryPath = colors.bold(formatInspectionPath(root, result.path))
-    console.log(`  ${label} ${repositoryPath}  ${message}`)
-  }
-
-  return {
+function reportProjectPull(root: string, results: ProjectPullResult[], dryRun: boolean, options: PullProjectsOptions) {
+  const summary = {
+    total: results.length,
+    planned: results.filter(result => result.status === 'planned').length,
     updated: results.filter(result => result.status === 'updated').length,
     unchanged: results.filter(result => result.status === 'unchanged').length,
     skipped: results.filter(result => result.status === 'skipped').length,
     errors: results.filter(result => result.status === 'error').length,
   }
+  if (options.json) {
+    const repositories = results.map(result => ({ ...result, repository: formatInspectionPath(root, result.path) }))
+    console.log(JSON.stringify({ version: 1, root, dryRun, summary, repositories }))
+    return summary
+  }
+
+  const styles = {
+    planned: ['PULL', colors.cyan],
+    updated: ['UPDATED', colors.green],
+    error: ['ERROR', colors.red],
+    skipped: ['SKIP', colors.yellow],
+    unchanged: ['CURRENT', colors.dim],
+  } as const
+  for (const [status, [label, color]] of Object.entries(styles)) {
+    if (status === 'unchanged' && !options.all)
+      continue
+    for (const result of results) {
+      if (result.status !== status)
+        continue
+      const repository = colors.bold(formatInspectionPath(root, result.path))
+      const range = status === 'updated'
+        ? `${result.beforeHead?.slice(0, 8)}..${result.afterHead?.slice(0, 8)} ${result.commits === undefined ? '' : `(+${result.commits}) `}`
+        : ''
+      console.log(`  ${color(label.padEnd(7))} ${repository}  ${color(range + result.message)}`)
+    }
+  }
+  return summary
 }
 
 function canPromptForProjectPull(): boolean {
@@ -2453,69 +2471,71 @@ export async function projectStatus(rawOptions: Partial<ProjectStatusOptions> = 
 }
 
 export async function pullProjects(rawOptions: Partial<PullProjectsOptions> = {}) {
-  let options: PullProjectsOptions
+  const resolvedRoot = resolveProjectRoot(rawOptions.root || DEFAULT_PULL_ROOT)
+  const dryRun = Boolean(rawOptions.dryRun || !rawOptions.yes)
+  const options: PullProjectsOptions = {
+    root: resolvedRoot,
+    yes: rawOptions.yes ?? false,
+    dryRun: rawOptions.dryRun ?? false,
+    json: rawOptions.json ?? false,
+    all: rawOptions.all ?? false,
+    maxDepth: DEFAULT_STATUS_MAX_DEPTH,
+  }
+  let repositories: string[]
   try {
-    options = {
-      root: rawOptions.root || DEFAULT_PULL_ROOT,
-      dryRun: rawOptions.dryRun ?? false,
-      yes: rawOptions.yes ?? false,
-      maxDepth: parseMaxDepth(rawOptions.maxDepth ?? DEFAULT_STATUS_MAX_DEPTH),
+    options.maxDepth = parseMaxDepth(rawOptions.maxDepth ?? DEFAULT_STATUS_MAX_DEPTH)
+    if (!fs.existsSync(resolvedRoot) || !fs.statSync(resolvedRoot).isDirectory())
+      throw new Error(`Project root does not exist: ${resolvedRoot}`)
+    if (!commandExists('git'))
+      throw new Error('git is not installed or is not available in PATH')
+
+    const owners = rawOptions.owners?.split(',').map(owner => owner.trim())
+    if (owners) {
+      const directories = fs.readdirSync(resolvedRoot, { withFileTypes: true }).filter(entry => entry.isDirectory())
+      for (const owner of owners) {
+        if (!owner || !directories.some(entry => entry.name === owner))
+          throw new Error(`Unknown owner directory: ${owner}`)
+      }
     }
+    if (!options.json)
+      p.intro(`Pull local projects under ${resolvedRoot}`)
+    const spinner = options.json ? undefined : p.spinner()
+    spinner?.start('Scanning local repositories...')
+    repositories = owners
+      ? [...new Set(owners)].flatMap(owner => discoverGitRepositories(path.join(resolvedRoot, owner), options.maxDepth - 1))
+      : discoverGitRepositories(resolvedRoot, options.maxDepth)
+    spinner?.stop(`Found ${repositories.length} repositories`)
   }
   catch (error) {
-    console.error(error instanceof Error ? error.message : String(error))
+    const message = error instanceof Error ? error.message : String(error)
+    if (options.json)
+      console.log(JSON.stringify({ version: 1, root: resolvedRoot, dryRun, error: message }))
+    else
+      console.error(message)
     process.exitCode = 1
     return
   }
 
-  const resolvedRoot = resolveProjectRoot(options.root)
-  const canPrompt = !options.dryRun && !options.yes && canPromptForProjectPull()
-
-  p.intro(`Pull local projects under ${resolvedRoot}`)
-  if (options.dryRun)
-    console.log('Dry-run mode: repositories will not be pulled')
-  else if (!options.yes && canPrompt)
-    console.log('Review the pull plan, then confirm to continue')
-  else if (!options.yes)
-    console.log('Dry-run mode: pass --yes in non-interactive environments')
-
-  if (!fs.existsSync(resolvedRoot)) {
-    console.error(`Project root does not exist: ${resolvedRoot}`)
-    p.outro('No repositories pulled')
-    process.exitCode = 1
-    return
-  }
-
-  if (!commandExists('git')) {
-    console.error('git is not installed or is not available in PATH')
-    p.outro('No repositories pulled')
-    process.exitCode = 1
-    return
-  }
-
-  const s = p.spinner()
-  s.start('Scanning local repositories...')
-  const repositories = discoverGitRepositories(resolvedRoot, options.maxDepth)
-  s.stop(`Found ${repositories.length} repositories`)
-
-  if (repositories.length === 0) {
-    p.outro('No git repositories found')
-    return
-  }
+  const canPrompt = !options.json && !options.dryRun && !options.yes && canPromptForProjectPull()
+  if (!options.json && dryRun)
+    console.log(canPrompt ? 'Review the pull plan, then confirm to continue' : 'Dry-run mode: repositories will not be pulled')
 
   let repositoriesToPull = repositories
   let previewSkipped = 0
 
   if (options.dryRun || !options.yes) {
     const previewResults = repositories.map(repository => pullProjectRepository(repository, true))
-    const previewSummary = printProjectPullResults(resolvedRoot, previewResults, true)
+    const previewSummary = reportProjectPull(resolvedRoot, previewResults, true, options)
     repositoriesToPull = previewResults
-      .filter(result => result.status === 'updated')
+      .filter(result => result.status === 'planned')
       .map(result => result.path)
     previewSkipped = previewSummary.skipped
 
-    if (options.dryRun || !canPrompt) {
-      p.outro(`Done! ${previewSummary.updated} would pull, ${previewSummary.skipped} skipped, ${previewSummary.errors} errors`)
+    if (options.json)
+      return
+
+    if (!canPrompt) {
+      p.outro(`Done! ${previewSummary.planned} would pull, ${previewSummary.skipped} skipped, ${previewSummary.errors} errors`)
       return
     }
 
@@ -2537,8 +2557,9 @@ export async function pullProjects(rawOptions: Partial<PullProjectsOptions> = {}
   }
 
   const results = repositoriesToPull.map(repository => pullProjectRepository(repository, false))
-  const { updated, unchanged, skipped, errors } = printProjectPullResults(resolvedRoot, results, false)
-  p.outro(`Done! ${updated} updated, ${unchanged} unchanged, ${previewSkipped + skipped} skipped, ${errors} errors`)
+  const { updated, unchanged, skipped, errors } = reportProjectPull(resolvedRoot, results, false, options)
+  if (!options.json)
+    p.outro(`Done! ${updated} updated, ${unchanged} unchanged, ${previewSkipped + skipped} skipped, ${errors} errors`)
 
   if (errors > 0)
     process.exitCode = 1

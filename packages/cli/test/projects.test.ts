@@ -763,6 +763,52 @@ describe('projects CLI', () => {
     assert.equal(fs.readFileSync(path.join(repositoryPath, 'README.md'), 'utf-8'), 'updated\n')
   })
 
+  it('limits pulls to owner directories and distinguishes plans from actual updates in JSON', () => {
+    const fixture = createStatusFixture()
+    const root = path.join(fixture.projectsRoot, 'github.com')
+    const repo = createRemoteTrackingRepo(fixture, 'github.com/YunYouJun/workstation')
+    const dirty = createRemoteTrackingRepo(fixture, 'github.com/YunLeFun/game')
+    writeFile(path.join(dirty, 'draft'), 'draft')
+    const excluded = createRemoteTrackingRepo(fixture, 'github.com/YunLeFun-Dev/other')
+    const pull = (...args: string[]) => runCli(['p', 'pull', 'YunYouJun,YunLeFun', '--root', root, ...args], fixture.repoRoot, fixture.homeRoot)
+    const preview = JSON.parse(pull('--json').stdout)
+    assert.equal(preview.dryRun, true)
+    assert.deepEqual(preview.summary, { total: 2, planned: 1, updated: 0, unchanged: 0, skipped: 1, errors: 0 })
+    assert.equal(fs.readFileSync(path.join(repo, 'README.md'), 'utf-8'), 'initial\n')
+    const applied = JSON.parse(pull('--json', '--yes').stdout)
+    assert.equal(applied.dryRun, false)
+    assert.equal(applied.summary.updated, 1)
+    const updated = applied.repositories[0]
+    assert.equal(updated.repository, 'YunYouJun/workstation')
+    assert.equal(updated.status, 'updated')
+    assert.equal(updated.commits, 1)
+    assert.notEqual(updated.beforeHead, updated.afterHead)
+    assert.equal(applied.repositories[1].status, 'skipped')
+    assert.equal(fs.readFileSync(path.join(excluded, 'README.md'), 'utf-8'), 'initial\n')
+  }, 20000)
+
+  it('summarizes unchanged repositories unless --all is specified', () => {
+    const fixture = createStatusFixture()
+    const root = path.join(fixture.projectsRoot, 'github.com')
+    const repo = createRemoteTrackingRepo(fixture, 'github.com/YunYouJun/workstation')
+    runGit(['pull', '--ff-only'], repo)
+    const pull = (...args: string[]) => runCli(['p', 'pull', '--root', root, ...args], fixture.repoRoot, fixture.homeRoot)
+    const repeated = pull('--yes').stdout
+    assert.doesNotMatch(repeated, /CURRENT/)
+    assert.match(repeated, /1 unchanged/)
+    assert.match(pull('--yes', '--all').stdout, /CURRENT/)
+  })
+
+  it('rejects invalid owner filters before pulling any repository', () => {
+    const fixture = createStatusFixture()
+    const root = path.join(fixture.projectsRoot, 'github.com')
+    const repo = createRemoteTrackingRepo(fixture, 'github.com/YunYouJun/workstation')
+    const result = runCli(['p', 'pull', 'YunYouJun,..', '--root', root, '--yes', '--json'], fixture.repoRoot, fixture.homeRoot)
+    assert.equal(result.status, 1)
+    assert.match(JSON.parse(result.stdout).error, /Unknown owner/)
+    assert.equal(fs.readFileSync(path.join(repo, 'README.md'), 'utf-8'), 'initial\n')
+  })
+
   it('skips local repositories with uncommitted work', () => {
     const fixture = createStatusFixture()
     const githubRoot = path.join(fixture.projectsRoot, 'github.com')

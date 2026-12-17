@@ -85,6 +85,14 @@ workstation projects pull --dry-run
 workstation projects pull --yes
 ```
 
+For automation, use the CLI directly with `--json` and comma-separated owner directories. Preview first. Only apply when authorized. Check the exit code and top-level `error`, then summarize `summary` and list `repositories` with `status === "updated"`. Use `git log --oneline <beforeHead>..<afterHead>` in each updated checkout to explain changes when requested. Never report `planned` as updates. JSON always includes unchanged repositories on successful runs.
+
+```bash
+wst p pull YunYouJun,YunLeFun --json
+wst p pull YunYouJun,YunLeFun --yes
+wst p pull YunYouJun,YunLeFun --yes --json
+```
+
 The bulk pull skips repositories with uncommitted files, unpushed commits,
 stashes, detached HEADs, or missing/gone upstreams. It uses `git pull --ff-only`.
 Non-interactive runs remain preview-only unless `--yes` is present.

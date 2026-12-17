@@ -190,6 +190,9 @@ async function runProjectsCommand(action: string | undefined, target: string | u
 
   if (projectAction === 'pull') {
     await pullProjects({
+      owners: target,
+      json: options.json,
+      all: options.all,
       root: options.root,
       yes: options.yes,
       dryRun: options.dryRun,
@@ -237,9 +240,9 @@ function registerProjectsCommand(name: string, description: string) {
     .option('-g, --group <names>', 'Comma-separated manifest group names')
     .option('--repository <names>', 'Comma-separated manifest repository target names')
     .option('--validate', 'Validate project manifest and exit without clone preview', { default: false })
-    .option('--all', 'Show clean repositories in projects status output', { default: false })
+    .option('--all', 'Include clean status or unchanged pull results', { default: false })
     .option('--check', 'Exit non-zero when projects status finds repositories needing attention', { default: false })
-    .option('--json', 'Print projects status output as JSON', { default: false })
+    .option('--json', 'Print projects status or pull output as JSON', { default: false })
     .option('--fetch', 'Fetch remote refs before projects status inspection', { default: false })
     .option('--max-depth <number>', 'Maximum directory depth for local repository scans (default: 6)')
     .option('--update', 'Update repositories that already exist', { default: false })
@@ -250,6 +253,7 @@ function registerProjectsCommand(name: string, description: string) {
       `  $ ${bin} ${name} pull`,
       `  $ ${bin} ${name} pull --dry-run`,
       `  $ ${bin} ${name} pull --yes`,
+      `  $ ${bin} ${name} pull YunYouJun,YunLeFun --json --yes`,
     ].join('\n'))
     .action(async (action: string | undefined, target: string | undefined, options) => {
       await runProjectsCommand(action, target, options)

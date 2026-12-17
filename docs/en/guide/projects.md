@@ -253,6 +253,16 @@ workstation projects pull --yes
 pnpm projects:pull --yes
 ```
 
+Pass comma-separated owner names to match immediate directories exactly. A missing directory stops the entire run before any pull. Updated repositories appear first with their commit ranges and counts, followed by errors and skips. Use `--all` to expand unchanged repositories.
+
+`--json` emits one object without prompting. Omitting `--yes` or passing `--dry-run` produces a local preview. A `planned` repository is eligible for pull. After applying, filter `repositories` for `status: "updated"` and use `beforeHead` and `afterHead` to inspect changes.
+
+```bash
+wst p pull YunYouJun,YunLeFun --json
+wst p pull YunYouJun,YunLeFun --yes
+wst p pull YunYouJun,YunLeFun --yes --json
+```
+
 The shorter `wst p pull` alias remains convenient for daily terminal use. Without
 `--yes`, non-interactive environments only print the plan and never wait for
 input. The list uses `PULL`, `UPDATED`, `CURRENT`, `SKIP`, and `ERROR` labels and
