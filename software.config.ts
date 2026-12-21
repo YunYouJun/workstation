@@ -654,6 +654,22 @@ export const softwareGroups: SoftwareGroup[] = [
         iconColor: '#0052d9',
         note: 'Tencent AI workspace. No Homebrew cask is currently available; download from the official page.',
       },
+      {
+        id: 'yunpad',
+        platforms: ['macos'],
+        iconUrl: 'https://www.yunle.fun/apps/pad/wave.svg',
+        name: {
+          en: 'YunPad',
+          zh: '云板',
+        },
+        aliases: ['云板', 'yunpadmac'],
+        url: 'https://www.yunle.fun/apps/pad/',
+        downloadUrl: 'https://github.com/YunLeFun/pad/releases/latest',
+        repositoryUrl: 'https://github.com/YunLeFun/pad',
+        app: 'YunPadMac.app',
+        defaultInstall: false,
+        note: 'Zero-relay LAN/AWDL wireless trackpad, voice input, and app/session controller for macOS from iPhone. Download the macOS companion from GitHub Releases.',
+      },
     ],
   },
 ]
