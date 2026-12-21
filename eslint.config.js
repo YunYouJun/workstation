@@ -1,7 +1,11 @@
 import antfu from '@antfu/eslint-config'
 
 export default antfu({
+  toml: false,
+  markdown: false,
   ignores: [
-    'home/dot_apm/private_apm.lock.yaml',
+    'home/**',
+    '.agents/**',
+    'docs/superpowers/**',
   ],
 })
