@@ -9,3 +9,4 @@ dependencies:
       ref: main
       path: .claude/skills/ui-ux-pro-max
       alias: ui-ux-pro-max
+    - YunYouJun/ai/skills/mac-disk-hygiene

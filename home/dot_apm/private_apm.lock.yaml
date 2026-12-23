@@ -1,9 +1,9 @@
 lockfile_version: '1'
-generated_at: '2026-07-18T07:48:40.527830+00:00'
-apm_version: 0.25.0
+generated_at: '2026-08-14T07:31:09.934644+00:00'
+apm_version: 0.28.0
 dependencies:
 - repo_url: nextlevelbuilder/ui-ux-pro-max-skill
-  name: ui-ux-pro-max-skill
+  name: ui-ux-pro-max
   host: github.com
   resolved_commit: f8ac5e1266dba8354ea96e19994d9f4345e7ec31
   resolved_ref: main
@@ -101,7 +101,51 @@ dependencies:
     .agents/skills/ui-ux-pro-max/scripts/tests/test_core.py: sha256:ce60ac571164cf35e8c866550ad989fa686706a56fa48df4fdf76444b94fdd8d
     .agents/skills/ui-ux-pro-max/scripts/validate_data.py: sha256:f1b5e0916f3c2f8271416f93f6ff9ebf3311a68a943a19c1b83f16823cbb05a7
   content_hash: sha256:d37d4a98e33ad19e786a13a7ab44861a98c3b63dc1e1e2a05903efc33e61307f
+- repo_url: yunyoujun/ai
+  materialization_repo_url: YunYouJun/ai
+  name: mac-disk-hygiene
+  host: github.com
+  resolved_commit: 64c5eecdd362979ef8738505fcad962998edf0d1
+  version: unknown
+  virtual_path: skills/mac-disk-hygiene
+  is_virtual: true
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/mac-disk-hygiene
+  - .agents/skills/mac-disk-hygiene/SKILL.md
+  - .agents/skills/mac-disk-hygiene/scripts/disk_hygiene.py
+  deployed_file_hashes:
+    .agents/skills/mac-disk-hygiene/SKILL.md: sha256:f9cb7dcd1e6896c54e44b4c8585e949c75cef0d56bcea05d547d9bae9e89ac0a
+    .agents/skills/mac-disk-hygiene/scripts/disk_hygiene.py: sha256:d5ceea4a8a1e67c2446d7063bf0ec0499f97fdf5bab3f120f3b530808a55aee0
+  content_hash: sha256:7953f529f6c640a64de97b822b1038d25b786594aceffa4d30f5ac069bdf178f
 deployments:
+- kind: project-relative
+  target: agents
+  value: .agents/skills/mac-disk-hygiene
+  runtime: null
+  scope: project
+  owners:
+  - yunyoujun/ai/skills/mac-disk-hygiene
+  active_owner: yunyoujun/ai/skills/mac-disk-hygiene
+  content_hash: null
+- kind: project-relative
+  target: agents
+  value: .agents/skills/mac-disk-hygiene/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - yunyoujun/ai/skills/mac-disk-hygiene
+  active_owner: yunyoujun/ai/skills/mac-disk-hygiene
+  content_hash: sha256:f9cb7dcd1e6896c54e44b4c8585e949c75cef0d56bcea05d547d9bae9e89ac0a
+- kind: project-relative
+  target: agents
+  value: .agents/skills/mac-disk-hygiene/scripts/disk_hygiene.py
+  runtime: null
+  scope: project
+  owners:
+  - yunyoujun/ai/skills/mac-disk-hygiene
+  active_owner: yunyoujun/ai/skills/mac-disk-hygiene
+  content_hash: sha256:d5ceea4a8a1e67c2446d7063bf0ec0499f97fdf5bab3f120f3b530808a55aee0
 - kind: project-relative
   target: agents
   value: .agents/skills/ui-ux-pro-max
