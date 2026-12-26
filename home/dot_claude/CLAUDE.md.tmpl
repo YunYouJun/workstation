@@ -1,0 +1,5 @@
+{{- range (include "dot_codex/AGENTS.md" | splitList "\n## ") -}}
+{{- if hasPrefix "个人记忆\n" . -}}
+## {{ . | trim }}
+{{ end -}}
+{{- end -}}

@@ -213,6 +213,12 @@ attention. The scan descends up to 6 directory levels by default; use
 `--max-depth <number>` when your checkout layout is deeper or you want a
 shallower audit.
 
+### Personal memory
+
+Edit only the [个人记忆 section](./home/dot_codex/AGENTS.md#个人记忆). Chezmoi renders that section into
+`~/.claude/CLAUDE.md` and `~/.gemini/GEMINI.md`. Keep private Markdown in `~/repos/github.com/YunYouJun/memory`.
+Review local differences with `chezmoi --source "$PWD" diff ~/.codex/AGENTS.md ~/.claude/CLAUDE.md ~/.gemini/GEMINI.md` before applying.
+
 ### Secrets
 
 During push, environment variable values whose names match keywords such as
